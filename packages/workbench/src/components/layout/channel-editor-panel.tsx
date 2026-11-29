@@ -7,7 +7,7 @@ import { Button as SettingsButton } from "@infinite-canvas/plugin-sdk/ui/button"
 import { Input as SettingsInput } from "@infinite-canvas/plugin-sdk/ui/input";
 import { ChevronRight, CircleAlert, CircleX, CodeXml, LoaderCircle, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@infinite-canvas/plugin-sdk/ui/select";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ModelIcon } from "@workbench/components/model-icon";
@@ -24,7 +24,7 @@ import { ChannelSegments } from "./channel-segments";
 import { SettingsPasswordInput } from "./settings-network-controls";
 import styles from "./app-config-modal.module.css";
 
-export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, sponsors }: { channel: ModelChannel; groupId?: string; onChange: (channel: ModelChannel) => void; newChannel?: boolean; sponsors?: ReactNode }) {
+export function ChannelEditorPanel({ channel, groupId, onChange, newChannel }: { channel: ModelChannel; groupId?: string; onChange: (channel: ModelChannel) => void; newChannel?: boolean }) {
     usePluginStore((state) => state.revision);
     const savedScripts = useCallScriptStore((state) => state.scripts);
     const removedBuiltinIds = useCallScriptStore((state) => state.removedBuiltinIds);
@@ -81,7 +81,12 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
     };
     const addModels = (names: string[]) => {
         const current = useConfigStore.getState().config.channels.find((item) => item.id === channel.id)!;
-        onChange({ ...current, groups: current.groups.map((item) => item.id === groupId ? { ...item, models: [...item.models, ...names.filter((name) => !item.models.some((model) => model.name === name)).map(detectChannelModel)] } : item) });
+        const target = current.groups.find((item) => item.id === groupId);
+        const existingModels = target?.models ?? [];
+        const models = [...existingModels, ...names.filter((name) => !existingModels.some((model) => model.name === name)).map(detectChannelModel)];
+        onChange({ ...current, groups: target
+            ? current.groups.map((item) => item === target ? { ...item, models } : item)
+            : [...current.groups, createModelGroup({ name: "默认分组", models })] });
         setSearch("");
     };
     const addManual = () => {
@@ -117,7 +122,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         }
     };
 
-    const keyField = <div className="grid min-w-0 flex-1 gap-1.5">
+    const keyField = <div className="grid min-w-0 flex-[1_1_12rem] gap-1.5">
         <div className="flex h-6 items-center">
             <label htmlFor={keyInputId} className="text-xs font-medium">API Key</label>
         </div>
@@ -139,6 +144,11 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
     const fetchControl = <SettingsButton ref={fetchButton} type="button" className="shrink-0" variant="ghost" aria-disabled={loading} aria-busy={loading} onClick={(event) => { if (!loading) void fetchModels(event.currentTarget); }}>
         {loading ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : <RefreshCw aria-hidden className="size-4" />}拉取模型列表
     </SettingsButton>;
+    const manualControls = <>
+        <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
+        <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>
+    </>;
 
     return (
         <div className="flex h-full min-h-0 flex-col">
@@ -150,7 +160,9 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                             {formatControl}
                             {fetchControl}
                         </div>
-                        {sponsors}
+                        <div className="flex shrink-0 flex-wrap items-center gap-3">
+                            {manualControls}
+                        </div>
                     </div>
                 ) : group ? (
                     <div className="channel-models settings-network generation-workspace-controls flex min-h-0 flex-1 flex-col gap-4 max-lg:flex-none">
@@ -182,9 +194,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                                 </div>
                             </div> : null}
                             <div className="flex shrink-0 flex-wrap items-center gap-3">
-                                <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
-                                    onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
-                                <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>
+                                {manualControls}
                                 {formatControl}
                                 {fetchControl}
                             </div>
