@@ -14,7 +14,7 @@ import { ModelIcon } from "@workbench/components/model-icon";
 import { workbenchMessageOptions } from "@workbench/components/ui/sonner";
 import { defaultCallScriptId, detectChannelModel } from "@workbench/lib/model-utils";
 import { channels } from "@workbench/services/channels/runtime";
-import { channelWrites, createModelGroup, useConfigStore } from "@workbench/stores/use-config-store";
+import { channelWrites, createModelGroup, OAIAPIS_ORIGIN, useConfigStore } from "@workbench/stores/use-config-store";
 import { listCallScripts, useCallScriptStore } from "@workbench/stores/use-call-script-store";
 import { modelCapabilities } from "@infinite-canvas/shared/models";
 import { ModelCallSelectModal } from "./model-call-select-modal";
@@ -122,9 +122,16 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel }: {
         }
     };
 
+    const channelUrl = URL.canParse(channel.baseUrl) ? new URL(channel.baseUrl) : null;
     const keyField = <div className="grid min-w-0 flex-[1_1_12rem] gap-1.5">
-        <div className="flex h-6 items-center">
+        <div className="flex h-6 items-center gap-2">
             <label htmlFor={keyInputId} className="text-xs font-medium">API Key</label>
+            {channelUrl?.protocol === "https:" && channelUrl.origin === OAIAPIS_ORIGIN && (
+                <a href={`${OAIAPIS_ORIGIN}/sign-up`} target="_blank" rel="noopener noreferrer" title="在新窗口打开 OAIAPIs 注册页"
+                    className="whitespace-nowrap text-xs text-(--channel-secondary) underline underline-offset-2 hover:text-foreground">
+                    注册获取
+                </a>
+            )}
         </div>
         <SettingsPasswordInput id={keyInputId} label="密钥" value={keyDraft ?? group?.apiKey ?? ""} onChange={(event) => setKeyDraft(event.target.value)} onBlur={() => {
             if (keyDraft !== undefined && keyDraft !== (group?.apiKey ?? "")) patchGroup({ apiKey: keyDraft, hasApiKey: Boolean(keyDraft) });

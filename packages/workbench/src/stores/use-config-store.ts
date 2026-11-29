@@ -53,6 +53,7 @@ export type AiConfig = {
 export const CONFIG_STORE_KEY = "infinite-canvas-v1:ai_config_store";
 const GROUP_MODEL_SEPARATOR = "::";
 const OPENAI_BASE_URL = "https://api.openai.com";
+export const OAIAPIS_ORIGIN = "https://api.oaiapis.com";
 export const LOCAL_PROXY_PACKAGE = "@basketikun/canvas-proxy";
 export const DEFAULT_LOCAL_PROXY_URL = "http://127.0.0.1:23210";
 
@@ -60,7 +61,7 @@ export const defaultConfig: AiConfig = {
     channelMode: "local",
     baseUrl: OPENAI_BASE_URL,
     apiKey: "",
-    channels: [{ id: "default", name: "默认渠道", baseUrl: "https://api.oaiapis.com/", groups: [] }],
+    channels: [{ id: "default", name: "默认渠道", baseUrl: `${OAIAPIS_ORIGIN}/`, groups: [] }],
     model: "",
     imageModel: "",
     videoModel: "",
