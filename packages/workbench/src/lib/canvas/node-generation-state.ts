@@ -8,6 +8,7 @@ export type CanvasGenerationRequest = {
     originNodeId: string;
     runningNodeId: string;
     controller: AbortController;
+    invalidated?: boolean;
     mediaTarget?: { revision: number; type: string; originType?: string; slotId?: string };
     webVideoSubmissionId?: string;
     webVideoTask?: CanvasWebVideoTask;

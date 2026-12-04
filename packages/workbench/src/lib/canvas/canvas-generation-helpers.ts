@@ -109,13 +109,14 @@ export function resetInterruptedGeneration(nodes: CanvasNodeData[], projectId: s
     return current.map<CanvasNodeData>((node) => {
         if (node.metadata?.status !== "loading" || activeNodes.has(node.id)) return node;
         const hasResult = (node.type === CanvasNodeType.Image || node.type === CanvasNodeType.Video || node.type === CanvasNodeType.Audio) && hasNodeMedia(node);
+        const errorDetails = "未能找回生成结果，上游任务可能仍在运行。请先核对任务状态再重试。";
         return {
             ...node, metadata: {
                 ...node.metadata,
                 status: hasResult ? "success" : "error",
-                errorDetails: hasResult ? undefined : "页面刷新后生成已中断，请重新生成。",
-                images: node.metadata.images?.map((image) => (image.status === "loading" ? { ...image, status: "error" as const, errorDetails: "页面刷新后生成已中断，请重新生成。" } : image)),
-                texts: node.metadata.texts?.map((text) => (text.status === "loading" ? { ...text, status: "error" as const, errorDetails: "页面刷新后生成已中断，请重新生成。" } : text)),
+                errorDetails: hasResult ? undefined : errorDetails,
+                images: node.metadata.images?.map((image) => (image.status === "loading" ? { ...image, status: "error" as const, errorDetails } : image)),
+                texts: node.metadata.texts?.map((text) => (text.status === "loading" ? { ...text, status: "error" as const, errorDetails } : text)),
             },
         };
     });
