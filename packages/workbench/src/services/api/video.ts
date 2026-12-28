@@ -3,6 +3,7 @@ import { modelAssetUrl, type ModelAsset, ModelExecutionError } from "@infinite-c
 import { modelConnectionFingerprint } from "@infinite-canvas/shared/channels";
 
 import { clampVideoSeconds, computeVideoSize, inferVideoRatio } from "@workbench/lib/media-size";
+import { storedAssetFromUrl } from "@workbench/lib/media-source";
 import { readMediaBlob, uploadMediaFile, type UploadedFile } from "@workbench/services/file-storage";
 import { boolConfig, channelWrites, encodeGroupModel, findGroupModel, resolveModelRequestConfig, type AiConfig } from "@workbench/stores/use-config-store";
 import { callScriptsReady } from "@workbench/stores/use-call-script-store";
@@ -86,18 +87,36 @@ export async function storeGeneratedVideo(result: VideoGenerationResult, signal?
     return "external" in source ? source.external : uploadMediaFile(source.input, "video", signal);
 }
 
+function isInvalidVideoBlob(blob: Blob) {
+    return !blob.size || blob.type.startsWith("text/") || blob.type.includes("json");
+}
+
 export async function resolveGeneratedVideo(result: VideoGenerationResult, signal?: AbortSignal): Promise<{ input: string | Blob } | { external: UploadedFile & { url: string } }> {
     signal?.throwIfAborted();
-    if (result.blob) return { input: result.blob };
+    if (result.blob) {
+        if (isInvalidVideoBlob(result.blob)) throw new ModelExecutionError("MODEL_RESULT_MISSING");
+        return { input: result.blob };
+    }
     if (result.url) {
-        if (!/^https?:\/\//i.test(result.url) || !URL.canParse(result.url)) return { input: result.url };
+        if (storedAssetFromUrl(result.url)?.collection === "media") return { input: result.url };
+        if (result.url.startsWith("blob:") || result.url.startsWith("data:")) {
+            let blob: Blob;
+            try { blob = await readMediaBlob(undefined, result.url, { signal }); }
+            catch { signal?.throwIfAborted(); throw new ModelExecutionError("MODEL_RESULT_MISSING"); }
+            if (isInvalidVideoBlob(blob)) throw new ModelExecutionError("MODEL_RESULT_MISSING");
+            return { input: blob };
+        }
+        if (!/^https?:\/\//i.test(result.url) || !URL.canParse(result.url)) throw new ModelExecutionError("MODEL_RESULT_MISSING");
+        let blob: Blob;
         try {
-            return { input: await readMediaBlob(undefined, result.url, { signal }) };
+            blob = await readMediaBlob(undefined, result.url, { signal });
         } catch (error) {
             signal?.throwIfAborted();
             if (!(error instanceof TypeError)) throw new ModelExecutionError("MODEL_RESULT_MISSING");
             return { external: { url: result.url, bytes: 0, mimeType: result.mimeType || "video/mp4" } };
         }
+        if (isInvalidVideoBlob(blob)) throw new ModelExecutionError("MODEL_RESULT_MISSING");
+        return { input: blob };
     }
     throw new Error("视频接口没有返回可播放的视频");
 }

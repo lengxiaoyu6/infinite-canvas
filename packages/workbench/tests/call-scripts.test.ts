@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lexer, walkTokens } from "marked";
 import { builtinCallScripts } from "@infinite-canvas/model-runtime/call-scripts/builtin";
+import { videoPluginResult } from "@infinite-canvas/model-runtime/media";
 import type { CallScript } from "@infinite-canvas/shared/models";
 
 // 只运行真实脚本 main；网络、流事件与素材转换使用固定样例，不需要账号。
@@ -884,6 +885,27 @@ for (const response of [{ status: "expired" }, { status: "done", video: { url: v
         result: { status: "failed" },
     });
 }
+
+for (const id of ["openai-video", "openai-multimodal-video"]) {
+    fixtures.find((fixture) => fixture.id === id)!.cases.push({
+        name: "查询返回相对路径时忽略该路径并改从 content 下载视频",
+        input: { taskId: "task-1" },
+        steps: [
+            { method: "get", url: root + "/v1/videos/task-1", headers: bearer, response: { id: "task-1", status: "completed", url: "/v1/media/result.mp4" } },
+            { method: "get", url: root + "/v1/videos/task-1/content", headers: bearer, responseType: "blob", response: videoBlob },
+        ],
+        result: { status: "completed", result: videoBlob },
+    });
+}
+
+test("videoPluginResult 拒绝 HTML 响应和相对路径", () => {
+    const htmlBlob = new Blob(["<!doctype html>"], { type: "text/html" });
+    assert.throws(() => videoPluginResult(htmlBlob), /MODEL_RESULT_MISSING|未能读取生成结果/);
+    assert.throws(() => videoPluginResult({ blob: htmlBlob }), /MODEL_RESULT_MISSING|未能读取生成结果/);
+    assert.throws(() => videoPluginResult({ url: "/v1/media/result.mp4" }), /MODEL_RESULT_MISSING|未能读取生成结果/);
+    assert.deepEqual(videoPluginResult({ url: videoUrl }), { url: videoUrl, mimeType: "video/mp4" });
+    assert.deepEqual(videoPluginResult(videoBlob), { blob: videoBlob });
+});
 
 test("每个内置脚本都有独立输入输出样例，且 ID 不重复", () => {
     const actual = builtinCallScripts.map((script) => script.id).sort();

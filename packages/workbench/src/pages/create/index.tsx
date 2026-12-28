@@ -346,6 +346,7 @@ export default function CreatePage() {
         try {
             const blob = await readMediaBlob(video.storageKey, video.url, { signal });
             signal.throwIfAborted();
+            if (!blob.size || blob.type.startsWith("text/") || blob.type.includes("json")) throw new Error("invalid video");
             const extension = mime.getExtension(blob.type || video.mimeType);
             saveAs(blob, extension ? `video-${video.id.slice(0, 8)}.${extension}` : "video");
         } catch {

@@ -191,12 +191,13 @@ if (taskId) {
     if (state.status === "failed" || state.status === "cancelled") {
         return { status: "failed" };
     }
-    const url =
-        state.video_url ||
-        state.result_url ||
-        state.url ||
-        state.content?.video_url ||
-        state.content?.url;
+    const url = [
+        state.video_url,
+        state.result_url,
+        state.url,
+        state.content?.video_url,
+        state.content?.url,
+    ].find((value) => typeof value === "string" && /^https?:\/\//i.test(value));
     if (url) {
         return {
             status: "completed",
@@ -256,12 +257,13 @@ if (taskId) {
     if (state.status === "failed" || state.status === "cancelled") {
         return { status: "failed" };
     }
-    const url =
-        state.video_url ||
-        state.result_url ||
-        state.url ||
-        state.content?.video_url ||
-        state.content?.url;
+    const url = [
+        state.video_url,
+        state.result_url,
+        state.url,
+        state.content?.video_url,
+        state.content?.url,
+    ].find((value) => typeof value === "string" && /^https?:\/\//i.test(value));
     if (url) {
         return {
             status: "completed",
