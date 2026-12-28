@@ -5,7 +5,7 @@ import { usePluginViewScope } from "@workbench/hooks/use-plugin-view-scope";
 import { canvasNeighbors } from "@workbench/lib/canvas/graph-index";
 import { buildNodeContext } from "@workbench/lib/canvas/plugin-node-context";
 import { getNodeDefinition, getNodePluginId, resolveNodeTools } from "@workbench/lib/canvas/node-registry";
-import { getPluginNodeContext, setPluginCanvas } from "@workbench/lib/plugins/runtime";
+import { setPluginCanvas } from "@workbench/lib/plugins/runtime";
 import { canvasThemes } from "@workbench/lib/canvas-theme";
 import type { CanvasNodeDefinition, CanvasNodeToolbarItem, CanvasPluginHost } from "@infinite-canvas/plugin-sdk";
 import type { CanvasNodeData } from "@infinite-canvas/shared/canvas/schema/canvas";
@@ -103,8 +103,5 @@ function NodePanel({ node, definition, record, host, theme, onImageSettingsOpenC
             <Panel ctx={ctx} onClose={ctx.closePanel} />
         </Dialog.Content></Dialog.Portal>
     </Dialog.Root>;
-    if (Panel) return <Panel ctx={ctx} onClose={ctx.closePanel} />;
-    // 生成归属原画布和节点插件，不随提示词面板的卸载取消。
-    const { ctx: generation } = getPluginNodeContext(node.type, host.canvas);
-    return <CanvasNodePromptPanel ctx={ctx} generation={generation} mode={definition.useBuiltinPanel!.mode} onImageSettingsOpenChange={changeImageSettings} />;
+    return Panel ? <Panel ctx={ctx} onClose={ctx.closePanel} /> : <CanvasNodePromptPanel ctx={ctx} session={host.canvas} mode={definition.useBuiltinPanel!.mode} onImageSettingsOpenChange={changeImageSettings} />;
 }

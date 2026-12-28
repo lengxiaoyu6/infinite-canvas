@@ -6,7 +6,7 @@
 
 无限画布是一款开源 AI 创作工作台。你可以在同一张画布上组织参考素材、连接生成步骤，并迭代图片、视频和音频作品。
 
-> **上游来源**：本仓库基于 [basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas) 的 [v1.0.0](https://github.com/basketikun/infinite-canvas/tree/v1.0.0) 版本，保留原作者的版权声明，遵循 [MIT 许可证](LICENSE)。
+> **上游来源**：本仓库基于 [basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas) 的 [v1.1.0](https://github.com/basketikun/infinite-canvas/tree/v1.1.0) 版本，保留原作者的版权声明，遵循 [MIT 许可证](LICENSE)。
 
 ## 核心功能
 
